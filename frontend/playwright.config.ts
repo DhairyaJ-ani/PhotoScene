@@ -1,24 +1,30 @@
 import { defineConfig } from "@playwright/test";
 
 /**
- * e2e config for the PhotoScene frontend.
+ * e2e config for the PhotoScene frontend — REAL wired stack
+ * (workflow/tasks/photoscene-integration-001).
  *
- * Tests run against the PRODUCTION build served on :3100 (`npm run serve`),
- * because `next dev` on :3000 is occupied by a long-lived process with a
- * stale turbopack cache (see workflow log). If a server is already listening
- * on :3100 it is reused; otherwise Playwright starts one — which requires
- * `npm run build` to have been run first.
+ * Tests run against the frontend dev server on :3000, whose next.config.ts
+ * rewrites proxy /api/* to the real backend on :3200, which in turn calls the
+ * ai-service on :8000. Prerequisite: backend and ai-service already running
+ * (this config manages only the frontend). An existing :3000 server is
+ * reused; otherwise Playwright starts `npm run dev`.
+ *
+ * Supersedes the mock-era config (:3100 + `npm run serve` against the
+ * frontend's own mock API routes, now deleted).
  */
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 60_000,
+  // Must exceed the spec's READY_TIMEOUT_MS (150s) polling budget so a slow
+  // first inference reports the spec's own diagnostic instead of a raw timeout.
+  timeout: 180_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,
   workers: 1,
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:3100",
+    baseURL: "http://localhost:3000",
     viewport: { width: 1280, height: 800 },
   },
   projects: [
@@ -28,8 +34,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run serve",
-    url: "http://localhost:3100",
+    command: "npm run dev",
+    url: "http://localhost:3000",
     reuseExistingServer: true,
     timeout: 120_000,
     stdout: "ignore",
