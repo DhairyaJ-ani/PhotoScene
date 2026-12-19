@@ -114,4 +114,13 @@ gap, not just "backend doesn't exist yet to test against" — contract
 should still fully describe the shape).
 
 ## Authorization
-Status: NOT AUTHORIZED (pending planner preflight review)
+Status: AUTHORIZED
+Preflight (light, per Low-risk allowance): File scope confirmed as
+frontend/ only, no backend/ai-service touched. Approach confirmed against
+STS.md API contract and warehouse-3d reference pattern (read-only).
+Implementer: qwen36-64k (ARCHITECTURE.md's designated fast-model test
+case — contract and pattern are fully specified, no open design judgment
+beyond the stated mesh-vs-parallax choice, which the implementer must
+document reasoning for). No prior MODEL_NOTES.md evidence existed for
+this model/task type at dispatch time; this dispatch is the first data
+point.

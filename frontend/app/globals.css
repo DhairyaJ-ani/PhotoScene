@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+/* PhotoScene — cinematic, moody dark theme */
+:root {
+  --color-primary: #2E4A8C;
+  --color-primary-dark: #16244A;
+  --color-accent: #C44D6B;
+  --color-accent-dark: #6E2638;
+  --color-surface-light: #F5F3F7;
+  --color-text-primary: #1C1A22;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-primary: var(--color-primary);
+  --color-primary-dark: var(--color-primary-dark);
+  --color-accent: var(--color-accent);
+  --color-accent-dark: var(--color-accent-dark);
+  --color-surface-light: var(--color-surface-light);
+  --color-text-primary: var(--color-text-primary);
+}
+
+@layer utilities {
+  .bg-surface-dark {
+    background-color: #0b0e12;
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1.5rem;
+    border-radius: 9999px;
+    background-color: var(--color-accent);
+    color: #F5F3F7;
+    font-weight: 600;
+    font-size: 0.875rem;
+    transition: background-color 0.2s;
+  }
+  .btn-primary:hover {
+    background-color: var(--color-accent-dark);
+  }
+}
+
+/* Dark mode defaults for PhotoScene */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b0e12;
+    --foreground: #F5F3F7;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+/* Canvas fills entire viewport for the 3D viewer */
+.canvas-fullscreen {
+  width: 100vw;
+  height: 100vh;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+/* Overlay UI sits above the canvas */
+.overlay-ui {
+  pointer-events: auto;
+  z-index: 50;
+}
+
+/* HUD overlay centered over canvas */
+.scene-hud {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  padding: 0.5rem 1.25rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.9);
+  user-select: none;
+}
+
+/* Upload drop zone */
+.dropzone {
+  display: flex;
+  width: 100%;
+  cursor: pointer;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  border-radius: 0.75rem;
+  border: 2px dashed rgba(46, 74, 140, 0.4);
+  background: rgba(11, 14, 18, 0.6);
+  padding: 3rem;
+  text-align: center;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.dropzone:hover {
+  border-color: rgba(196, 77, 107, 0.6);
+  background: rgba(196, 77, 107, 0.05);
+}
+
+.dropzone-active {
+  border-color: var(--color-accent) !important;
+  background: rgba(196, 77, 107, 0.1) !important;
+}
+
+/* Spinner */
+.spinner {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  border-width: 4px;
+  border-style: solid;
+  border-color: rgba(46, 74, 140, 0.3);
+  border-top-color: var(--color-primary);
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+

@@ -1,0 +1,88 @@
+"use client";
+
+/**
+ * The R3F canvas: camera, lights, depth mesh and first-person controls.
+ * Data arrives as props (fetched from GET /api/scenes/:id by the page).
+ * Pattern adapted from warehouse-3d/components/Viewer.tsx.
+ */
+
+import { useState } from "react";
+import { Canvas } from "@react-three/fiber";
+import { PointerLockControls, KeyboardControls } from "@react-three/drei";
+import { FirstPersonMovement } from "@/components/FirstPersonMovement";
+import type { ControlKey } from "@/components/FirstPersonMovement";
+import { DepthMesh } from "@/components/DepthMesh";
+
+/** Camera start: center of the scene at eye height 1.6 m. */
+const CAMERA_START = [0, 1.6, 5] as const;
+
+const KEYBOARD_MAP: Array<{ name: ControlKey; keys: string[] }> = [
+  { name: "forward", keys: ["ArrowUp", "KeyW"] },
+  { name: "backward", keys: ["ArrowDown", "KeyS"] },
+  { name: "left", keys: ["ArrowLeft", "KeyA"] },
+  { name: "right", keys: ["ArrowRight", "KeyD"] },
+];
+
+interface SceneViewerProps {
+  imageUrl: string;
+  depthMapUrl: string;
+  /** Called when user wants to return to upload view. */
+  onReset?: () => void;
+}
+
+export function SceneViewer({ imageUrl, depthMapUrl, onReset }: SceneViewerProps) {
+  const [locked, setLocked] = useState(false);
+
+  return (
+    <div className="canvas-fullscreen">
+      <KeyboardControls map={KEYBOARD_MAP}>
+        <Canvas
+          camera={{ fov: 70, near: 0.1, far: 300, position: CAMERA_START }}
+          dpr={[1, 2]}
+          gl={{ antialias: true }}
+        >
+          {/* Dark cinematic background */}
+          <color attach="background" args={["#0b0e12"]} />
+
+          {/* Ambient fill so the scene is never pitch black */}
+          <ambientLight intensity={0.45} />
+
+          {/* Key light: low sun raking across the "photo world" */}
+          <directionalLight position={[30, 40, 20]} intensity={1.4} />
+
+          {/* Fill point lights for soft shadow recovery */}
+          <pointLight position={[-6, 8, -10]} intensity={40} distance={50} decay={2} />
+          <pointLight position={[6, 8, 10]} intensity={40} distance={50} decay={2} />
+
+          {/* Depth-displaced terrain */}
+          <DepthMesh imageUrl={imageUrl} depthMapUrl={depthMapUrl} width={10} maxDisplacement={2.0} />
+
+          {/* First-person controls */}
+          <FirstPersonMovement />
+          <PointerLockControls
+            onLock={() => setLocked(true)}
+            onUnlock={() => setLocked(false)}
+          />
+        </Canvas>
+      </KeyboardControls>
+
+      {/* HUD overlay — positioned above the canvas via pointer-events-none */}
+      <div className="pointer-events-none absolute inset-0 z-50 flex flex-col justify-between p-6">
+        <div className="self-start rounded-full bg-black/40 px-4 py-1.5 text-xs text-white/80 backdrop-blur-sm">
+          PhotoScene
+        </div>
+        <div className="flex items-center gap-3 self-end">
+          {locked ? (
+            <span className="scene-hud pointer-events-auto">
+              WASD to move · mouse to look · Esc to release
+            </span>
+          ) : (
+            <span className="scene-hud pointer-events-auto bg-black/60 cursor-pointer" onClick={onReset}>
+              Click scene to start · ESC then "Back" to upload another
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
