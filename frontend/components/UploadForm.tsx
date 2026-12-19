@@ -2,6 +2,10 @@
 
 import { useState, useCallback, useRef } from "react";
 
+/** Stable id linking the dropzone <label> to the hidden file input: native
+ *  label activation opens the picker with zero JS (works pre-hydration). */
+const FILE_INPUT_ID = "photoscene-file-input";
+
 interface UploadFormProps {
   /** Called with sceneId once upload succeeds. */
   onUploadStart: (sceneId: string) => void;
@@ -68,13 +72,23 @@ export function UploadForm({ onUploadStart }: UploadFormProps) {
           Upload a photo to step into it. We&apos;ll generate a depth map and turn your image into a walkable scene.
         </p>
 
-        {/* Drop zone */}
-        <div
+        {/* Drop zone: a <label htmlFor> natively activates the hidden file
+            input, so the picker opens on click even before React hydrates
+            (dev routes compile lazily; the old div+onClick was inert during
+            that window) and even with JavaScript disabled. Keyboard access:
+            Enter/Space on the focused zone forwards activation to the input. */}
+        <label
           role="button"
           tabIndex={0}
+          htmlFor={FILE_INPUT_ID}
           aria-label="Upload an image file"
           className={`dropzone ${dragOver ? "dropzone-active" : ""}`}
-          onClick={() => inputRef.current?.click()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              inputRef.current?.click();
+            }
+          }}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
@@ -97,7 +111,7 @@ export function UploadForm({ onUploadStart }: UploadFormProps) {
             {file ? file.name : "Drop your photo here"}
           </p>
           <p className="text-xs text-text-on-dark/50">or click to browse (jpg, png)</p>
-        </div>
+        </label>
 
         {/* File info bar */}
         {file && isPhoto && (
@@ -140,6 +154,7 @@ export function UploadForm({ onUploadStart }: UploadFormProps) {
         </div>
 
         <input
+          id={FILE_INPUT_ID}
           ref={inputRef}
           type="file"
           accept="image/jpeg,image/png"
