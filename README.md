@@ -96,9 +96,5 @@ npm install
 npm run dev   # :3000
 ```
 
-Open http://localhost:3000, upload a photo, and explore.
 
-## License
 
-[Add one if you want this genuinely reusable — MIT is a reasonable
-default.]
