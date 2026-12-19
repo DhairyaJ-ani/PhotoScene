@@ -1,42 +1,39 @@
 # Implementation Record
 
 ## Work order
-Reference:
-Authorized by:
-Operating mode:
-Risk level:
+Reference: `workflow/tasks/photoscene-backend-001/PLAN.md` (photoscene-backend-001 — backend: upload handling, scene job/status tracking, local file storage, ai-service proxy per STS.md)
+Authorized by: Planner message, 2026-12-19: "Authorized. Proceed with full implementation now, no further pause" (7 numbered directives); PLAN.md Authorization section: `Status: AUTHORIZED`
+Operating mode: Budget
+Risk level: Medium (job/status tracking, file storage, proxies to ai-service)
 
 ## Preflight
-Files inspected:
-Proposed approach:
-Risks and assumptions:
-Verification plan:
-Planner authorization evidence:
+Files inspected: `PLAN.md`, `SRS.md`, `STS.md`, `ARCHITECTURE.md`, `frontend/app/api/scenes/route.ts`, `frontend/app/api/scenes/[id]/route.ts`, `frontend/package.json`, `frontend/IMPLEMENTATION.md`, `frontend/lib/types.ts`, `frontend/node_modules/next/dist/docs/` (route.md, route-segment-config/*), task record templates. Environment: ports (3000 frontend dev in use; 3100/3200/8000 free), node v24.22.3, npm 11.19.1.
+Proposed approach: (1) separate minimal Next.js 16.5.3 app under `backend/` on port 3200 — not replacing frontend mocks, which the frontend's committed Playwright evidence asserts; (2) file-based JSON record store (`backend/data/scenes.json`, atomic tmp+rename writes under an in-process mutex) so records survive restarts (AC4); uploaded originals + depth maps under `backend/storage/<sceneId>/`; (3) ai-service call as a detached background task (fire-and-forget) with AbortController timeout — POST returns `{sceneId, status:"processing"}` immediately per STS.md/NFR4; (4) real curl AC1–AC4 tests including genuine ai-service-unreachable (nothing on :8000); (5) full file list enumerated in preflight.
+Risks and assumptions: scaffold boilerplate accepted (npm install permitted); background-task survival relies on long-running Node (`next start`/`next dev` — true locally per SRS, not serverless); `/infer` request/response format is the implementer's call per STS.md and was flagged as a proposal for the future ai-service task to integrate against.
+Verification plan: `npm run lint`, `npx tsc --noEmit`, `npm run build`, then real HTTP tests via curl for AC1–AC4 (AC4 = kill server, restart, re-GET), with literal output captured as evidence.
+Planner authorization evidence: preflight report delivered (5 numbered points + risks); planner replied with explicit authorization and 7 directives before any edit.
 
 ## Implementation
-Summary:
-Design followed:
-Files changed:
-Files created:
-Files removed:
-Compatibility considerations:
+Summary: Standalone Next.js (App Router) backend exposing the STS.md API: `POST /api/scenes` (multipart upload → 201 `{sceneId, status:"processing"}`, original persisted first), `GET /api/scenes/:id` (exact STS shape; 404 unknown id), `GET /api/files/[...path]` (serves stored originals/depth maps with lexical + resolved path traversal guards), `GET /api/health` (liveness/ready probe). Background pipeline: after the 201 response, a detached task reads the stored original, POSTs it as multipart/form-data to `{AI_SERVICE_URL}/infer` (default `http://localhost:8000`, `INFER_TIMEOUT_MS` default 120000), and on success persists the returned PNG as `depth.png` and flips the record to `ready` with both URLs; on any failure (ECONNREFUSED/timeout/non-200/non-image) it flips the record to `error` with a short human-readable message. All state persists in `data/scenes.json` via atomic writes serialized by a promise-chain mutex.
+Design followed: the authorized preflight, point-for-point (location, storage, trigger, transitions, file list). STS.md response shapes are matched exactly; internal fields (`originalFile`, `depthFile`, timestamps) never leak into API responses (`toSceneResponse` projection in `lib/types.ts`).
+Files changed: `backend/.gitignore` (added `/data` `/storage` runtime-state ignores), `backend/package.json` (added `"serve": "next start -p 3200"` script for consistent test/integration port).
+Files created (code): `backend/package.json`, `backend/package-lock.json`, `backend/tsconfig.json`, `backend/next.config.ts`, `backend/next-env.d.ts`, `backend/eslint.config.mjs`, `backend/AGENTS.md`, `backend/README.md` (scaffold, create-next-app@16.5.3), `backend/app/layout.tsx`, `backend/app/page.tsx`, `backend/app/globals.css` (scaffold), `backend/app/api/scenes/route.ts`, `backend/app/api/scenes/[id]/route.ts`, `backend/app/api/files/[...path]/route.ts`, `backend/app/api/health/route.ts`, `backend/lib/config.ts`, `backend/lib/store.ts`, `backend/lib/types.ts`, `backend/lib/aiservice.ts`.
+Files created (records): this file, `TESTS.md`, `DECISIONS.md`, `AGENT_PERFORMANCE.md` (pre-existing header; two entries appended).
+Files removed: none. Scaffold's default `backend/public/` left untouched.
+Compatibility considerations: Next 16.5.3 + React 19.3.1 pinned identical to `frontend/` — no version drift between the two apps. Next 16 breaking changes verified against installed docs (`node_modules/next/dist/docs/`) per AGENTS.md: Web `Request`/`Response` route handlers, `params` as `Promise` (both `[id]` and `[...path]` routes `await context.params`), and `export const runtime` is **incompatible** with the new `cacheComponents: true` default (removed — see Deviations). No frontend files touched; frontend mocks remain untouched, so the frontend's committed Playwright suite is unaffected. No new dependencies beyond the scaffold.
 
 ## Commands and actions
-For each command, record the exact command, purpose, exit code and relevant output. Include manual actions and tool-mediated side effects.
+- `npx --yes create-next-app@16.5.3 backend --typescript --eslint --app --no-src-dir --no-tailwind --import-alias "@/*" --use-npm --yes` → exit 0. Scaffolded backend/ identically to frontend precedent.
+- `npm run lint` → exit 0. `npx tsc --noEmit` → exit 0 (after BlobPart fix). `npm run build` → exit 0; route table shows `ƒ /api/files/[...path]`, `ƒ /api/health`, `ƒ /api/scenes`, `ƒ /api/scenes/[id]` (all dynamic, as required).
+- `npm run serve` (next start -p 3200) → health OK in ~1s; used for all AC tests. Full literal command/output evidence in `TESTS.md`.
+- Test image: real 512×512 JPEG at `frontend/public/mock/photo.jpg` (18926 bytes; `file` confirms "JPEG image data ... baseline") — used read-only, copied not modified.
+- Cleanup: test server (pid 764918) and contract mock (pid 816033) killed; ports 3200/8000 verified free afterwards.
 
 ## Deviations
-For every deviation, record the reason, affected scope and whether work stopped for renewed authorization. Never silently expand scope.
+1. **Removed `export const runtime = "nodejs"` from all four route handlers** (the preflight file list implied it). Reason: the first `npm run build` failed with `Route segment config "runtime" is not compatible with nextConfig.cacheComponents` — Next 16.5's new `cacheComponents: true` default removes the export (confirmed in installed `route-segment-config` docs). Scope identical (same 4 files); no renewed authorization sought — it is a mechanical fix within the authorized files, verified post-fix by build exit 0 and ƒ (dynamic) markers.
+2. **BlobPart copy fix in `lib/aiservice.ts`**: TS 5.9 rejects `Uint8Array<ArrayBufferLike>` as `BlobPart`; image bytes are now copied into a guaranteed-plain `ArrayBuffer` before `new Blob(...)`. Same file, same behavior.
+3. **Happy-path testing used a minimal contract mock for ai-service** (1.5s-delayed 200 image/png responder on :8000, test-only file under /tmp, not committed): ai-service does not exist yet, so `ready` is otherwise unreachable. AC3 (unreachable) was tested first with **nothing** on :8000, proven by `ss -ltn`. Documented as a TESTS.md limitation; the mock implements exactly the DECISION-003 contract the real ai-service task will build against.
+No scope expansion; no unauthorized files touched (`git status` clean of frontend/ai-service changes).
 
 ## Evidence
-Link or quote relevant test output, review references and artifacts. Distinguish direct evidence from agent summaries.
-
-## Limitations
-Unverified behavior:
-Unavailable environments:
-Known risks:
-Remaining work:
-
-## Handoff
-Reviewer requested:
-Review status:
-Outstanding findings:
+All literal command outputs (scaffold, static checks, AC1–AC4 curl sessions with HTTP codes and JSON bodies, md5sum byte-identity checks, restart sequence, cleanup) are embedded verbatim in `TESTS.md`. Raw session logs were captured under `/tmp/opencode/backend-ac/` during execution (ephemeral; `TESTS.md` is the durable record).

@@ -120,4 +120,16 @@ real implementation decision (not just "the other service doesn't exist
 yet" — that's expected and handled via the error path).
 
 ## Authorization
-Status: NOT AUTHORIZED (pending planner preflight review)
+Status: AUTHORIZED
+Preflight reviewed: separate backend/ app on :3200 (keeps frontend's
+committed mock-based Playwright suite intact, matches PLAN.md's
+backend-first merge order). File-based scenes.json with atomic
+temp-file+rename writes + per-sceneId storage dir, chosen for AC4
+restart-survival. ai-service call is background/fire-and-forget (never
+sync, per NFR4/ARCHITECTURE.md), with AbortController timeout so
+"processing" can't hang forever. AC3 (ai-service unreachable) tested for
+real via nothing listening on :8000 — accepted, this is the true current
+state, not a stub. Backend -> ai-service contract: POST /infer,
+multipart image, PNG binary response — accepted as backend's proposal;
+ai-service task must build against this when dispatched next.
+Implementer: qwen4-64k (Medium risk, per ARCHITECTURE.md).
