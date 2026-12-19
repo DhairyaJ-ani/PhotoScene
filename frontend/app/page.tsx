@@ -28,6 +28,23 @@ export default function Home() {
     setErrorMsg(null);
   }, []);
 
+  /**
+   * Dev-only QA bypass (workflow/tasks/photoscene-integration-001):
+   * `?sceneId=<id>` on load skips the upload step and jumps straight into
+   * the existing poll -> viewer flow for that scene (handleUploadStart just
+   * seeds sceneId + "processing", which the polling effect below consumes).
+   * The param is read from window.location inside a client-only effect —
+   * no useSearchParams, so no Suspense boundary / prerender impact under
+   * cacheComponents (see node_modules/next/dist/docs/messages/
+   * blocking-prerender-client-hook.md). Without the param this is a no-op
+   * and the normal upload path is untouched. Invalid ids degrade through
+   * the existing polling error path (404 -> "error" status UI).
+   */
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("sceneId");
+    if (id) handleUploadStart(id);
+  }, [handleUploadStart]);
+
   // Poll GET /api/scenes/:id per STS.md contract.
   // Stops on "ready" or "error". Uses a 1-second interval.
   useEffect(() => {

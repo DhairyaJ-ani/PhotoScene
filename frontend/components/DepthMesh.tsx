@@ -67,11 +67,21 @@ function parseDepthMap(
   ctx.drawImage(img, 0, 0);
   const raw = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
-  const heights = new Float32Array(raw.data.length);
-  for (let i = 0; i < raw.data.length; i++) {
-    heights[i] = raw.data[i] / 255; // Red channel = depth value
+  // raw.data is interleaved RGBA: pixel p occupies bytes [4p .. 4p+3].
+  // Store exactly ONE height per pixel, sampled from the red channel at
+  // the correct stride. (Previously all 4 channels were stored and
+  // applyDisplacement indexed depths[py*depthW+px] without the x4
+  // stride: ~1/4 of vertices read the opaque alpha byte (255) and jumped
+  // to full height — the "multiple peaks" artifact — while the rest were
+  // scrambled reads from only the top quarter of the image.) Grayscale
+  // depth PNGs decode with R=G=B=gray, so red carries the depth value.
+  const w = canvas.width;
+  const h = canvas.height;
+  const heights = new Float32Array(w * h);
+  for (let p = 0; p < w * h; p++) {
+    heights[p] = raw.data[p * 4] / 255; // Red channel = depth value
   }
-  return { heights, width: canvas.width, height: canvas.height };
+  return { heights, width: w, height: h };
 }
 
 /** Apply depth displacement to a plane geometry. */
@@ -140,6 +150,11 @@ export function DepthMesh({
         const { heights, width: dw, height: dh } = parseDepthMap(img);
         applyDisplacement(geo, heights, dw, dh, width, maxDisplacement);
       } finally {
+        // Exposed for headless, text-only QA probes (vertex-level
+        // verification of the displacement), mirroring the
+        // __photoSceneCamera hook in SceneViewer.tsx.
+        (window as unknown as Record<string, unknown>).__photoSceneDepthMesh =
+          meshRef.current;
         setLoaded(true);
       }
     }
