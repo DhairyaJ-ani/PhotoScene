@@ -1,42 +1,46 @@
 # Implementation Record
 
 ## Work order
-Reference:
-Authorized by:
-Operating mode:
-Risk level:
+Reference: `workflow/tasks/photoscene-ai-service-001/PLAN.md` (photoscene-ai-service-001 — ai-service: Depth-Anything V2 Small CPU depth inference for the PhotoScene backend)
+Authorized by: Planner preflight review, recorded in PLAN.md Authorization section: `Status: AUTHORIZED` … "Approved: install fastapi, uvicorn, python-multipart into the existing ai-service/.venv (pure additions, no torch change). Approved plan: FastAPI, module-global lazy-loaded model+processor behind a lock, HF_HUB_OFFLINE=1 + local_files_only=True for AC1, X-Model-Device header + load-time log for AC3, literal curl timing for AC2, real end-to-end run against backend's real :3200 server for AC4." Implementer: qwen4-64k. Operating mode: Budget.
+Risk level: Medium-High (per ARCHITECTURE.md; ML model serving, CPU-only hard constraint)
 
 ## Preflight
-Files inspected:
-Proposed approach:
-Risks and assumptions:
-Verification plan:
-Planner authorization evidence:
+Files inspected: `PLAN.md`, `SRS.md`, `STS.md`, `ARCHITECTURE.md`, `backend/lib/aiservice.ts`, `backend/lib/config.ts`, `backend/package.json`, `workflow/tasks/photoscene-backend-001/DECISIONS.md` (DECISION-003 — the wire contract), task record templates, repo `AGENTS.md`. Environment: `ai-service/.venv` (python 3.15.2, torch 2.16.0+cpu, transformers 5.27.1, pillow 13.0.0, numpy 2.5.5; `torch.cuda.is_available()` False), HF cache `~/.cache/huggingface/hub/models--depth-anything--Depth-Anything-V2-Small-hf` complete (ref main `5426e4f0f36572d16453bbda7a8389317b1bef99`; `config.json` 950 B, `preprocessor_config.json` 775 B, `model.safetensors` → `hub/blobs/5e/5e62…`, 99,173,660 bytes), `backend/.next` built, ports 3200/8000 free.
+Proposed approach: single-file FastAPI app (`ai-service/main.py`) exposing exactly `POST /infer` per the backend's real client code; model+processor as module globals loaded under a `threading.Lock` (double-checked) on first request only; CPU pinned explicitly with post-load device assertion; offline enforced via `HF_HUB_OFFLINE=1` + `local_files_only=True`; depth output resized to original image size, min-max normalized to 0–255, 8-bit grayscale PNG; `X-Model-Device: cpu` response header as observable CPU evidence.
+Risks and assumptions: first-request latency must fit the backend's 120 s `INFER_TIMEOUT_MS` (measured 0.37 s — large headroom); transformers 5.27.1 is newer than common training-data conventions (imports verified against the installed version before use); model must come from local cache — cache presence verified before any run.
+Verification plan: start server with `HF_HUB_OFFLINE=1`; measure process-start timing (lazy proof); time request 1 vs request 2 (lazy-load + cache proof); inspect response headers + load log (CPU proof); POST a real image through the real backend (`npm run serve`, :3200) and poll to `ready` (end-to-end proof); depth-map statistics + md5 byte-identity (real-output proof). All literal output captured as evidence in `TESTS.md`.
+Planner authorization evidence: preflight delivered; planner recorded authorization in PLAN.md (quoted above) before any edit; install limited to the 3 approved pure-addition packages.
 
 ## Implementation
-Summary:
-Design followed:
-Files changed:
-Files created:
-Files removed:
-Compatibility considerations:
+Summary: `POST /infer` accepts `multipart/form-data` with image bytes in field `file` (validated: must be `image/*`, non-empty, decodable → else 400). On first call, `_ensure_model()` loads `AutoImageProcessor` + `AutoModelForDepthEstimation` for `depth-anything/Depth-Anything-V2-Small-hf` from local cache (`local_files_only=True`), moves to `cpu`, asserts the parameter device, caches in module globals for the process lifetime. Inference runs under `torch.inference_mode()`; `predicted_depth` is resized to the original image dimensions (PIL bilinear), per-image min-max normalized to 0–255 and encoded as 8-bit grayscale PNG, returned as `200` with `content-type: image/png` and `X-Model-Device: cpu`. Inference failure → 500. No other endpoints, no startup hooks, no GPU path anywhere in the code.
+Design followed: the authorized preflight, point-for-point (framework, lazy-load mechanics, offline strategy, CPU evidence, verification plan, file list). Wire contract matched against the backend's real code — `backend/lib/aiservice.ts` posts `FormData` (`file` field, Blob with image content-type) to `{AI_SERVICE_URL}/infer` and requires `res.ok` + `image/*` content-type, consuming `arrayBuffer()` as PNG bytes — identical to backend DECISION-003. Defaults honored: `AI_SERVICE_URL=http://localhost:8000`, `INFER_TIMEOUT_MS=120000` (`backend/lib/config.ts`). No contradiction found.
+Files changed: none outside `ai-service/` and this task's record dir (`backend/`, `frontend/` untouched — forbidden by work order; verified by `git status`).
+Files created: `ai-service/main.py` (the service), `ai-service/requirements.txt` (3 added deps pinned; preinstalled torch/transformers/pillow/numpy documented), `ai-service/README.md` (contract, constraints, run instructions), `ai-service/.gitignore` (`.venv/`, `__pycache__/`, `*.pyc`). Records: this file, `TESTS.md`, `DECISIONS.md`, `AGENT_PERFORMANCE.md` (pre-existing header; entries appended).
+Files removed: none. `.venv/` pre-existing, only additions.
+Compatibility considerations: pure-addition installs — verified `torch 2.16.0+cpu` and `transformers 5.27.1` unchanged before/after, `torch.cuda.is_available()` still False. Response is exactly what the existing backend client requires (2xx + `image/*` + PNG bytes); no backend change needed. Depth orientation (which end is "near") is deliberately not encoded server-side — documented in README as a viewer-side concern, out of scope here.
 
 ## Commands and actions
-For each command, record the exact command, purpose, exit code and relevant output. Include manual actions and tool-mediated side effects.
+- `ai-service/.venv/bin/pip install fastapi uvicorn python-multipart` → exit 0; installed fastapi-0.168.3, uvicorn-0.58.0, python-multipart-0.0.37 (+ starlette-1.11.1, opentelemetry-api-1.46.2). Post-check: torch/transformers/cuda unchanged (output in `TESTS.md`).
+- Server start: `cd ai-service && HF_HUB_OFFLINE=1 .venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000` → ready in 1426 ms; startup log contains no model-load line (lazy proof).
+- Timed isolated requests (real 512×512 JPEG from `backend/storage/86b4daa6-…/original.jpg`): REQ1 0.373336 s (includes model load), REQ2 0.176584 s (cached); both `http=200 bytes=6597`, headers `x-model-device: cpu`, `content-type: image/png`.
+- End-to-end: real backend started (`cd backend && npm run serve` → Next.js 16.5.3, "✓ Ready in 51ms", :3200); `POST /api/scenes` with the real image → `{"sceneId":"86fbb2d7-…","status":"processing"}` → polled → `ready`; `backend/storage/86fbb2d7-…/depth.png` (6597 B) md5-identical to the isolated `/infer` output; served URL `GET /api/files/…/depth.png` → 200 `image/png`.
+- Cleanup: both test servers killed (pids from pidfiles + listener check); `ss -ltn` confirmed "ports 3200 and 8000: FREE". The only remaining `next-server` (pid 327069) is the pre-existing frontend dev server (cwd=`frontend/`, started 14:33 hours earlier — not this task's) and was deliberately left running.
+- Full literal command/output evidence, including exit codes and log lines, in `TESTS.md`.
 
 ## Deviations
-For every deviation, record the reason, affected scope and whether work stopped for renewed authorization. Never silently expand scope.
+None material. The implementation followed the authorized plan without scope changes: no files outside `ai-service/` + this task's docs were touched; the 3-package install stayed within the approved list; no new endpoints, no env-tuning of the backend was needed (the 120 s timeout had ~300× headroom against measured first-request latency). Implementation-level choices not individually enumerated in the authorization (per-image min-max normalization to 0–255; `X-Model-Device` header name; bilinear resize to original dimensions) are recorded in `DECISIONS.md` DECISION-003 with their rationale and within-preflight-scope justification — none changes the frozen wire contract.
 
 ## Evidence
-Link or quote relevant test output, review references and artifacts. Distinguish direct evidence from agent summaries.
+All acceptance criteria verified with literal command output embedded in `TESTS.md` (AC1 offline cache load; AC2 lazy-load with process-start + per-request timings; AC3 CPU-only via response header, load-time log and environment; AC4 real end-to-end through the actual backend with md5 byte-identity; AC5 real depth-map statistics — 256 unique gray levels, full 0–255 range, std 79.79). Direct runtime evidence, not agent summaries.
 
 ## Limitations
-Unverified behavior:
-Unavailable environments:
-Known risks:
-Remaining work:
+Unverified behavior: behavior under true concurrent first-request load (the lock is double-checked and correct by inspection, but only single sequential requests were exercised). Depth-orientation convention (near/far) unresolved — intentionally deferred to the viewer/integration task (logged as a pending decision).
+Unavailable environments: none relevant — everything ran on the real target environment (CPU-only).
+Known risks: first-request latency depends on page-cache warmth (safetensors mmap); cold-cache first requests would be slower but still far inside the 120 s budget. `/health` does not exist by design (single-endpoint work order) — external probes got 404 during the run; harmless, noted.
+Remaining work: independent review (see Handoff); viewer-side depth-orientation decision at integration time.
 
 ## Handoff
-Reviewer requested:
-Review status:
-Outstanding findings:
+Reviewer requested: yes — planner/reviewer should verify AC1–AC5 evidence in `TESTS.md` against `ai-service/main.py` and the backend contract (`backend/lib/aiservice.ts`, DECISION-003).
+Review status: pending (reviewer of record has not yet inspected this task).
+Outstanding findings: none known to the implementer.

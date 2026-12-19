@@ -1,0 +1,17 @@
+# ai-service runtime dependencies.
+#
+# Installed for task photoscene-ai-service-001 (2026-12-19) into the
+# pre-existing ai-service/.venv. torch/transformers were already present and
+# were NOT touched by this install (verified: torch 2.16.0+cpu,
+# transformers 5.27.1 unchanged before/after).
+fastapi==0.168.3
+uvicorn==0.58.0
+python-multipart==0.0.37  # required by FastAPI for multipart/form-data (UploadFile)
+
+# Pre-installed in .venv, intentionally not reinstalled/re-pinned here
+# (fresh full reproducibility would additionally need, from the CPU wheel
+# index https://download.pytorch.org/whl/cpu):
+#   torch==2.16.0+cpu   (CPU build — HARD constraint, never replace with a CUDA build)
+#   transformers==5.27.1
+#   pillow==13.0.0
+#   numpy==2.5.5

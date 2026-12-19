@@ -139,4 +139,15 @@ chosen framework/library combination (stop and report rather than
 quietly falling back to GPU).
 
 ## Authorization
-Status: NOT AUTHORIZED (pending planner preflight review)
+Status: AUTHORIZED
+Preflight reviewed: confirmed against backend's real code (lib/aiservice.ts)
+— multipart field `file` in, PNG binary `image/`* out, 120s timeout,
+localhost:8000 default. venv has CPU-only torch 2.16.0+cpu confirmed
+(cuda unavailable), transformers present, HF model cache confirmed
+present (no download needed). Approved: install fastapi, uvicorn,
+python-multipart into the existing ai-service/.venv (pure additions, no
+torch change). Approved plan: FastAPI, module-global lazy-loaded
+model+processor behind a lock, HF_HUB_OFFLINE=1 + local_files_only=True
+for AC1, X-Model-Device header + load-time log for AC3, literal curl
+timing for AC2, real end-to-end run against backend's real :3200 server
+for AC4. Implementer: qwen4-64k (Medium-High risk per ARCHITECTURE.md).
