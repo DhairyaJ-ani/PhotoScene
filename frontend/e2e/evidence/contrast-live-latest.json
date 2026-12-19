@@ -1,0 +1,129 @@
+{
+ "base": "http://localhost:3100",
+ "timestamp": "2026-12-19T10:45:57.486Z",
+ "upload": {
+  "url": "http://localhost:3100/",
+  "scheme": "light",
+  "body": {
+   "bg": "rgb(11, 14, 18)",
+   "color": "rgb(245, 243, 247)"
+  },
+  "rows": [
+   {
+    "kind": "border",
+    "text": "[1px solid rgba(124, 159, 232, 0.8)]",
+    "fg": "rgb(101,130,189)",
+    "bg": "rgb(11,14,18)",
+    "ratio": 5.05,
+    "required": 3,
+    "disabled": false,
+    "cls": "w-full max-w-lg rounded-2xl border border-[rgba(124,159,232,0.8)] bg-s"
+   },
+   {
+    "kind": "text",
+    "text": "PhotoScene",
+    "fg": "rgb(245,243,247)",
+    "bg": "rgb(11,14,18)",
+    "ratio": 17.54,
+    "required": 3,
+    "disabled": false,
+    "fontSize": "30px",
+    "fontWeight": "700",
+    "cls": "mb-2 text-3xl font-bold tracking-tight text-text-on-dark"
+   },
+   {
+    "kind": "text",
+    "text": "Upload a photo to step into it. We'll generate a",
+    "fg": "rgb(245,243,247)",
+    "bg": "rgb(11,14,18)",
+    "ratio": 6.68,
+    "required": 4.5,
+    "disabled": false,
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "cls": "mb-6 text-sm text-text-on-dark/60"
+   },
+   {
+    "kind": "border",
+    "text": "[2px dashed rgba(124, 159, 232, 0.8)]",
+    "fg": "rgb(102,130,189)",
+    "bg": "rgb(12,13,18)",
+    "ratio": 5.06,
+    "required": 3,
+    "disabled": false,
+    "cls": "dropzone "
+   },
+   {
+    "kind": "text",
+    "text": "Drop your photo here",
+    "fg": "rgb(245,243,247)",
+    "bg": "rgb(12,13,18)",
+    "ratio": 17.58,
+    "required": 4.5,
+    "disabled": false,
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "cls": "text-sm font-medium text-text-on-dark"
+   },
+   {
+    "kind": "text",
+    "text": "or click to browse (jpg, png)",
+    "fg": "rgb(245,243,247)",
+    "bg": "rgb(12,13,18)",
+    "ratio": 4.97,
+    "required": 4.5,
+    "disabled": false,
+    "fontSize": "12px",
+    "fontWeight": "400",
+    "cls": "text-xs text-text-on-dark/50"
+   },
+   {
+    "kind": "text",
+    "text": "Create Scene",
+    "fg": "rgb(245,243,247)",
+    "bg": "rgb(110,38,56)",
+    "ratio": 9.54,
+    "required": 4.5,
+    "disabled": true,
+    "fontSize": "14px",
+    "fontWeight": "600",
+    "cls": "btn-primary disabled:opacity-50"
+   }
+  ]
+ },
+ "scene": {
+  "url": "http://localhost:3100/",
+  "scheme": "light",
+  "body": {
+   "bg": "rgb(11, 14, 18)",
+   "color": "rgb(245, 243, 247)"
+  },
+  "rows": [
+   {
+    "kind": "text",
+    "text": "PhotoScene",
+    "fg": "rgb(255,255,255)",
+    "bg": "rgb(3,4,5)",
+    "ratio": 20.49,
+    "required": 4.5,
+    "disabled": false,
+    "fontSize": "12px",
+    "fontWeight": "400",
+    "cls": "self-start rounded-full bg-black/70 px-4 py-1.5 text-xs text-white bac"
+   },
+   {
+    "kind": "text",
+    "text": "Click scene to start · ESC then \"Back\" to upload",
+    "fg": "rgb(255,255,255)",
+    "bg": "rgb(4,6,7)",
+    "ratio": 16.37,
+    "required": 4.5,
+    "disabled": false,
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "cls": "scene-hud pointer-events-auto bg-black/60 cursor-pointer"
+   }
+  ]
+ },
+ "sceneError": null
+}

@@ -6,12 +6,13 @@
  * Pattern adapted from warehouse-3d/components/Viewer.tsx.
  */
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PointerLockControls, KeyboardControls } from "@react-three/drei";
 import { FirstPersonMovement } from "@/components/FirstPersonMovement";
 import type { ControlKey } from "@/components/FirstPersonMovement";
 import { DepthMesh } from "@/components/DepthMesh";
+import { SceneErrorBoundary } from "@/components/SceneErrorBoundary";
 
 /** Camera start: center of the scene at eye height 1.6 m. */
 const CAMERA_START = [0, 1.6, 5] as const;
@@ -39,7 +40,11 @@ export function SceneViewer({ imageUrl, depthMapUrl, onReset }: SceneViewerProps
         <Canvas
           camera={{ fov: 70, near: 0.1, far: 300, position: CAMERA_START }}
           dpr={[1, 2]}
-          gl={{ antialias: true }}
+          gl={{ antialias: true, preserveDrawingBuffer: true }}
+          onCreated={(state) => {
+            // Exposed for e2e tests to assert camera movement (AC4).
+            (window as unknown as Record<string, unknown>).__photoSceneCamera = state.camera;
+          }}
         >
           {/* Dark cinematic background */}
           <color attach="background" args={["#0b0e12"]} />
@@ -54,8 +59,18 @@ export function SceneViewer({ imageUrl, depthMapUrl, onReset }: SceneViewerProps
           <pointLight position={[-6, 8, -10]} intensity={40} distance={50} decay={2} />
           <pointLight position={[6, 8, 10]} intensity={40} distance={50} decay={2} />
 
-          {/* Depth-displaced terrain */}
-          <DepthMesh imageUrl={imageUrl} depthMapUrl={depthMapUrl} width={10} maxDisplacement={2.0} />
+          {/* Depth-displaced terrain — suspended while textures load, and
+              wrapped in an error boundary so a failed texture load shows a
+              flat placeholder plane instead of blanking the whole scene. */}
+          <Suspense
+            fallback={
+              <gridHelper args={[10, 10, "#44557a", "#22304a"]} position={[0, -1, 0]} />
+            }
+          >
+            <SceneErrorBoundary>
+              <DepthMesh imageUrl={imageUrl} depthMapUrl={depthMapUrl} width={10} maxDisplacement={2.0} />
+            </SceneErrorBoundary>
+          </Suspense>
 
           {/* First-person controls */}
           <FirstPersonMovement />
@@ -68,7 +83,7 @@ export function SceneViewer({ imageUrl, depthMapUrl, onReset }: SceneViewerProps
 
       {/* HUD overlay — positioned above the canvas via pointer-events-none */}
       <div className="pointer-events-none absolute inset-0 z-50 flex flex-col justify-between p-6">
-        <div className="self-start rounded-full bg-black/40 px-4 py-1.5 text-xs text-white/80 backdrop-blur-sm">
+        <div className="self-start rounded-full bg-black/70 px-4 py-1.5 text-xs text-white backdrop-blur-sm">
           PhotoScene
         </div>
         <div className="flex items-center gap-3 self-end">
@@ -78,7 +93,7 @@ export function SceneViewer({ imageUrl, depthMapUrl, onReset }: SceneViewerProps
             </span>
           ) : (
             <span className="scene-hud pointer-events-auto bg-black/60 cursor-pointer" onClick={onReset}>
-              Click scene to start · ESC then "Back" to upload another
+              Click scene to start · ESC then &quot;Back&quot; to upload another
             </span>
           )}
         </div>

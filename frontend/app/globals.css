@@ -6,8 +6,18 @@
   --color-primary-dark: #16244A;
   --color-accent: #C44D6B;
   --color-accent-dark: #6E2638;
+  --color-accent-darkest: #4E1A28;
   --color-surface-light: #F5F3F7;
   --color-text-primary: #1C1A22;
+  /* WCAG-verified colors for text/controls on the dark surface (#0b0e12).
+     Ratios gate-verified by scripts/check-contrast-candidates.mjs. */
+  --color-text-on-dark: #F5F3F7;
+  --color-primary-on-dark: #7C9FE8;
+  --color-accent-on-dark: #E8829B;
+  /* Body defaults, defined unconditionally so a light-mode preference
+     never leaves --background/--foreground unset. */
+  --background: #0b0e12;
+  --foreground: #F5F3F7;
 }
 
 @theme inline {
@@ -21,6 +31,9 @@
   --color-accent-dark: var(--color-accent-dark);
   --color-surface-light: var(--color-surface-light);
   --color-text-primary: var(--color-text-primary);
+  --color-text-on-dark: var(--color-text-on-dark);
+  --color-primary-on-dark: var(--color-primary-on-dark);
+  --color-accent-on-dark: var(--color-accent-on-dark);
 }
 
 @layer utilities {
@@ -33,14 +46,16 @@
     gap: 0.5rem;
     padding: 0.5rem 1.5rem;
     border-radius: 9999px;
-    background-color: var(--color-accent);
+    /* #6E2638 bg + #F5F3F7 text = 9.54:1 (gate-verified) */
+    background-color: var(--color-accent-dark);
     color: #F5F3F7;
     font-weight: 600;
     font-size: 0.875rem;
     transition: background-color 0.2s;
   }
   .btn-primary:hover {
-    background-color: var(--color-accent-dark);
+    /* #4E1A28 bg + #F5F3F7 text = 12.68:1 (gate-verified) */
+    background-color: var(--color-accent-darkest);
   }
 }
 
@@ -101,7 +116,8 @@ body {
   justify-content: center;
   gap: 0.75rem;
   border-radius: 0.75rem;
-  border: 2px dashed rgba(46, 74, 140, 0.4);
+  /* rgba(124,159,232,0.8) over #0b0e12 = 5.05:1 (gate-verified; @0.4 = 1.29 FAIL) */
+  border: 2px dashed rgba(124, 159, 232, 0.8);
   background: rgba(11, 14, 18, 0.6);
   padding: 3rem;
   text-align: center;
@@ -118,6 +134,11 @@ body {
   background: rgba(196, 77, 107, 0.1) !important;
 }
 
+/* Error status text — #E8829B on #0b0e12 = 7.46:1 (gate-verified) */
+.status-error {
+  color: var(--color-accent-on-dark);
+}
+
 /* Spinner */
 .spinner {
   width: 2rem;
@@ -126,7 +147,7 @@ body {
   border-width: 4px;
   border-style: solid;
   border-color: rgba(46, 74, 140, 0.3);
-  border-top-color: var(--color-primary);
+  border-top-color: var(--color-primary-on-dark);
   animation: spin 1s linear infinite;
 }
 

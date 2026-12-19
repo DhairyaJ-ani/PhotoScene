@@ -12,7 +12,7 @@ export function SceneStatus({ status, message }: SceneStatusProps) {
     return (
       <div className="flex items-center justify-center gap-4 py-12">
         <div className="spinner" />
-        <span className="text-lg text-primary">Processing scene…</span>
+        <span className="text-lg text-primary-on-dark">Processing scene…</span>
       </div>
     );
   }

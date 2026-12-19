@@ -1,0 +1,16 @@
+LIVE CONTRAST AUDIT  base=http://localhost:3100
+upload [scheme=light] body bg=rgb(11, 14, 18) color=rgb(245, 243, 247)
+  rows=7 active=6 disabled(excluded)=1 parseErrors=0
+  minRatio(active)=4.97 ("or click to browse (jpg, png)")
+  belowRequired: 0
+  below4.5(text): 0
+  below3.0(any): 0
+  disabled: 9.54 "Create Scene"
+scene [scheme=light] body bg=rgb(11, 14, 18) color=rgb(245, 243, 247)
+  rows=2 active=2 disabled(excluded)=0 parseErrors=0
+  minRatio(active)=16.37 ("Click scene to start · ESC then "Back" t")
+  belowRequired: 0
+  below4.5(text): 0
+  below3.0(any): 0
+full results -> /home/astraltrinity/Development/PhotoScene/frontend/e2e/evidence/contrast-live-latest.json
+GATE PASSED: every active pairing meets its WCAG threshold

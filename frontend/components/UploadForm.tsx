@@ -60,9 +60,11 @@ export function UploadForm({ onUploadStart }: UploadFormProps) {
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
-      <div className="w-full max-w-lg rounded-2xl border border-primary/30 bg-surface-dark/80 p-8 shadow-2xl backdrop-blur-sm">
-        <h1 className="mb-2 text-3xl font-bold tracking-tight text-text-primary">PhotoScene</h1>
-        <p className="mb-6 text-sm text-text-primary/60">
+      {/* Card border: rgba(124,159,232,0.8) on the #0b0e12 surface = 5.05:1
+          (gate-verified; previous border-primary/30 measured 1.19:1 live). */}
+      <div className="w-full max-w-lg rounded-2xl border border-[rgba(124,159,232,0.8)] bg-surface-dark/80 p-8 shadow-2xl backdrop-blur-sm">
+        <h1 className="mb-2 text-3xl font-bold tracking-tight text-text-on-dark">PhotoScene</h1>
+        <p className="mb-6 text-sm text-text-on-dark/60">
           Upload a photo to step into it. We&apos;ll generate a depth map and turn your image into a walkable scene.
         </p>
 
@@ -78,7 +80,7 @@ export function UploadForm({ onUploadStart }: UploadFormProps) {
           onDrop={handleDrop}
         >
           <svg
-            className="h-10 w-10 text-primary"
+            className="h-10 w-10 text-primary-on-dark"
             fill="none"
             stroke="currentColor"
             strokeWidth={1.5}
@@ -91,19 +93,19 @@ export function UploadForm({ onUploadStart }: UploadFormProps) {
                   5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"
             />
           </svg>
-          <p className="text-sm font-medium text-text-primary">
+          <p className="text-sm font-medium text-text-on-dark">
             {file ? file.name : "Drop your photo here"}
           </p>
-          <p className="text-xs text-text-primary/50">or click to browse (jpg, png)</p>
+          <p className="text-xs text-text-on-dark/50">or click to browse (jpg, png)</p>
         </div>
 
         {/* File info bar */}
         {file && isPhoto && (
-          <div className="mt-4 flex items-center justify-between rounded-lg bg-surface-light/10 px-4 py-2 text-xs text-text-primary/70">
+          <div className="mt-4 flex items-center justify-between rounded-lg bg-surface-light/10 px-4 py-2 text-xs text-text-on-dark/70">
             <span>{(file.size / 1024).toFixed(0)} KB</span>
             <button
               type="button"
-              className="text-accent hover:underline"
+              className="text-accent-on-dark hover:underline"
               onClick={(e) => {
                 e.stopPropagation();
                 setFile(null);
