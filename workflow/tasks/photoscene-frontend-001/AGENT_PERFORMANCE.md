@@ -126,3 +126,12 @@ dir (PID 327069, kill needs user authorization). Instead: `npm run build` (exit 
 pass in 1172ms) + `next start -p 3100` in background as the verification server.
 Next: live contrast audit vs rendered DOM, then Playwright AC1-AC4 run, then lint/tsc,
 then IMPLEMENTATION.md rewrite with verbatim evidence, then commit.
+
+## 2026-12-19 (final) — verification complete, committed
+
+- Playwright final run: 5/5 passed, exit 0 (verbatim log committed: frontend/e2e/evidence/playwright-final.txt). AC3b re-verified after test rewrite to assert the boundary's console log; AC4 measured: pointer lock granted in headless, W=+2.90m forward / S=-2.86m backward, bounds held.
+- Gate script output committed as frontend/e2e/evidence/contrast-gate.txt; live post-fix audit already committed (contrast-live-postfix.txt, GATE PASSED, minRatio 4.97).
+- Re-verified exit codes: npm run lint exit 0 (1 pre-existing warning page.tsx:62), npx tsc --noEmit exit 0, npm run build exit 0.
+- IMPLEMENTATION.md rewritten (Rev 2): all AC1-AC5 verdicts backed by verbatim committed evidence; AC5 corrected to WCAG contrast (old "CPU inference" claim was wrong per PLAN.md); Known Limitations corrected.
+- User directive honored: intermediate WIP commit a02cb9e made under time pressure, then final commit with rewritten docs + final evidence.
+- Verification server (PID 4018636, next start -p 3100) killed as instructed after evidence collection; user's :3000 (PID 327069) untouched.

@@ -1,0 +1,40 @@
+
+== BASELINE (current source, pre-fix — informational) ==
+ratio  thr  verdict  pairing
+ 4.12  4.5  FAIL    btn-primary text (CONFIRMED DEFECT): rgb(245,243,247) on rgb(196,77,107)  [.btn-primary 14px/600]
+ 1.12  4.5  FAIL    layout/upload body text: rgb(28,26,34) on rgb(11,14,18)  [text-text-primary on bg-surface-dark]
+ 1.05  4.5  FAIL    UploadForm muted text /50: rgb(28,26,34)@0.5 on rgb(11,14,18)  [text-text-primary/50 composited on bg]
+ 4.26  4.5  FAIL    Remove button text: rgb(196,77,107) on rgb(11,14,18)  [text-accent 12px]
+ 2.28  4.5  FAIL    SceneStatus 'Processing' text: rgb(46,74,140) on rgb(11,14,18)  [text-primary]
+ 2.28  3.0  FAIL    spinner top border (UI): rgb(46,74,140) on rgb(11,14,18)  [WCAG 1.4.11 non-text]
+ 2.38  4.5  FAIL    HUD top chip text (WORST CASE: bright 3D behind): rgb(255,255,255)@0.8 on rgb(153,153,153)  [text-white/80 on bg-black/40 over white scene]
+ 5.02  4.5  PASS    .scene-hud text (WORST CASE: bright 3D behind): rgb(255,255,255)@0.9 on rgb(102,102,102)  [rgba(255,255,255,.9) on rgba(0,0,0,.6) — expected to PASS, kept as-is]
+ 1.29  3.0  FAIL    dropzone default border (UI): rgb(46,74,140)@0.4 on rgb(11,14,18)  [rgba(46,74,140,.4) dashed 2px]
+ 3.94  3.0  PASS    dropzone-active border (UI): rgb(196,77,107) on rgb(30,20,27)  [border over rgba(196,77,107,.1) fill]
+
+== CANDIDATES (proposed fixes — gate) ==
+ratio  thr  verdict  pairing
+17.54  4.5  PASS    text-on-dark #F5F3F7: rgb(245,243,247) on rgb(11,14,18)  [--color-text-on-dark]
+ 8.79  4.5  PASS    text-on-dark @0.7: rgb(245,243,247)@0.7 on rgb(11,14,18)  [muted variant /70]
+ 6.68  4.5  PASS    text-on-dark @0.6: rgb(245,243,247)@0.6 on rgb(11,14,18)  [muted variant /60]
+ 4.94  4.5  PASS    text-on-dark @0.5: rgb(245,243,247)@0.5 on rgb(11,14,18)  [muted variant /50 (lowest allowed)]
+ 7.46  4.5  PASS    accent-on-dark #E8829B: rgb(232,130,155) on rgb(11,14,18)  [--color-accent-on-dark (Remove button)]
+ 7.35  4.5  PASS    primary-on-dark #7C9FE8 (text): rgb(124,159,232) on rgb(11,14,18)  [--color-primary-on-dark (Processing text)]
+ 7.35  3.0  PASS    primary-on-dark #7C9FE8 (spinner UI): rgb(124,159,232) on rgb(11,14,18)  [spinner border-top (1.4.11)]
+ 9.54  4.5  PASS    btn-primary bg: rgb(245,243,247) on rgb(110,38,56)  [text on --color-accent-dark]
+12.68  4.5  PASS    btn-primary hover bg: rgb(245,243,247) on rgb(78,26,40)  [text on hover #4E1A28]
+ 8.52  4.5  PASS    HUD top chip text (worst case): rgb(255,255,255) on rgb(77,77,77)  [text-white on bg-black/70 over white scene]
+ 7.46  4.5  PASS    status-error text [slot:any]: rgb(232,130,155) on rgb(11,14,18)  [candidate A (= accent-on-dark)]
+ 6.54  4.5  PASS    status-error text [slot:any]: rgb(241,106,126) on rgb(11,14,18)  [candidate B]
+ 6.97  4.5  PASS    status-error text [slot:any]: rgb(255,107,107) on rgb(11,14,18)  [candidate C]
+ 7.71  4.5  PASS    status-error text [slot:any]: rgb(255,122,133) on rgb(11,14,18)  [candidate D]
+ 2.66  3.0  FAIL    dropzone border @0.5: rgb(124,159,232)@0.5 on rgb(11,14,18)  [rgba(124,159,232,.5)]
+ 3.71  3.0  PASS    dropzone border @0.65: rgb(124,159,232)@0.65 on rgb(11,14,18)  [rgba(124,159,232,.65)]
+ 5.05  3.0  PASS    dropzone border @0.8: rgb(124,159,232)@0.8 on rgb(11,14,18)  [rgba(124,159,232,.8)]
+
+== SUMMARY ==
+slot "status-error text [slot:any]" -> PASS (>=1 candidate passes)
+slot "dropzone-border" -> PASS (>=1 candidate passes)
+baseline: 10 pairings, 8 below threshold (expected — these are the defects being fixed)
+candidates: 17 checked, 0 gate failures
+GATE PASSED: all candidate colors meet their WCAG thresholds — safe to apply.

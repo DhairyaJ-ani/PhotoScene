@@ -1,0 +1,22 @@
+
+> frontend@0.1.0 test:e2e
+> playwright test
+
+
+Running 5 tests using 1 worker
+
+(node:87071) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node-24 --trace-warnings ...` to show where the warning was created)
+AC1 evidence: POST /api/scenes -> 201 {"sceneId":"test-scene-1797677621561","status":"processing"}
+  ✓  1 [chromium] › e2e/scene.spec.ts:76:1 › AC1: POST /api/scenes returns 201 with a scene id and processing status (129ms)
+AC2 evidence: GET /api/scenes/test-scene-1797677621677 -> ready; /mock/photo.jpg (image/jpeg), /mock/depth.png (image/png)
+  ✓  2 [chromium] › e2e/scene.spec.ts:96:1 › AC2: polling reaches ready and image/depth assets resolve as images (1.1s)
+AC3 evidence: canvas pixel survey -> 1725 distinct colors, mean luminance 24.2
+  ✓  3 [chromium] › e2e/scene.spec.ts:138:1 › AC3: the depth-displaced scene renders real 3D content on the canvas (3.9s)
+AC3b evidence: boundary caught the failure (console log present); pageerrors=["Could not load /mock/photo.jpg: undefined"]
+  ✓  4 [chromium] › e2e/scene.spec.ts:177:1 › AC3b: a failed scene texture degrades gracefully (error boundary keeps the viewer alive) (4.5s)
+AC4 note: pointer lock granted in headless = true
+AC4 evidence: cam before=(0.00,1.60,5.00) after W=(0.00,1.60,1.95) after S=(0.00,1.60,4.96); forward-displacement W=2.90 S=-2.86
+  ✓  5 [chromium] › e2e/scene.spec.ts:225:1 › AC4: WASD keys move the camera through the scene with correct signs (7.0s)
+
+  5 passed (16.9s)
