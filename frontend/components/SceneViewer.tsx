@@ -6,9 +6,9 @@
  * Pattern adapted from warehouse-3d/components/Viewer.tsx.
  */
 
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
-import { PointerLockControls, KeyboardControls } from "@react-three/drei";
+import { PointerLockControls, KeyboardControls, OrbitControls } from "@react-three/drei";
 import { FirstPersonMovement } from "@/components/FirstPersonMovement";
 import type { ControlKey } from "@/components/FirstPersonMovement";
 import { DepthMesh } from "@/components/DepthMesh";
@@ -33,6 +33,22 @@ interface SceneViewerProps {
 
 export function SceneViewer({ imageUrl, depthMapUrl, onReset }: SceneViewerProps) {
   const [locked, setLocked] = useState(false);
+  // Mutually exclusive control schemes: first-person (pointer-lock
+  // mouse-look + WASD) vs orbit (drag-rotate / wheel-zoom / right-drag-pan
+  // around the scene center). Exactly one is mounted at a time.
+  const [orbitMode, setOrbitMode] = useState(false);
+
+  // Exposed for headless, text-only QA probes (mirrors __photoSceneCamera).
+  useEffect(() => {
+    (window as unknown as Record<string, unknown>).__photoSceneOrbitMode =
+      orbitMode;
+  }, [orbitMode]);
+
+  const toggleControls = () => {
+    // Never leave a stale pointer lock behind when switching schemes.
+    if (document.pointerLockElement) document.exitPointerLock();
+    setOrbitMode((m) => !m);
+  };
 
   return (
     <div className="canvas-fullscreen">
@@ -72,22 +88,47 @@ export function SceneViewer({ imageUrl, depthMapUrl, onReset }: SceneViewerProps
             </SceneErrorBoundary>
           </Suspense>
 
-          {/* First-person controls */}
-          <FirstPersonMovement />
-          <PointerLockControls
-            onLock={() => setLocked(true)}
-            onUnlock={() => setLocked(false)}
-          />
+          {/* Controls — exactly one scheme mounted at a time:
+              first-person (pointer-lock mouse-look + WASD) or orbit
+              (drag-rotate / wheel-zoom / pan around the scene center). */}
+          {orbitMode ? (
+            <OrbitControls target={[0, 0, 0]} enableDamping />
+          ) : (
+            <>
+              <FirstPersonMovement />
+              {/* selector scopes click-to-lock to the canvas so HUD buttons
+                  (control toggle, "Back") never fire a pointer-lock attempt */}
+              <PointerLockControls
+                selector="canvas"
+                onLock={() => setLocked(true)}
+                onUnlock={() => setLocked(false)}
+              />
+            </>
+          )}
         </Canvas>
       </KeyboardControls>
 
       {/* HUD overlay — positioned above the canvas via pointer-events-none */}
       <div className="pointer-events-none absolute inset-0 z-50 flex flex-col justify-between p-6">
-        <div className="self-start rounded-full bg-black/70 px-4 py-1.5 text-xs text-white backdrop-blur-sm">
-          PhotoScene
+        <div className="flex flex-col items-start gap-2 self-start">
+          <div className="rounded-full bg-black/70 px-4 py-1.5 text-xs text-white backdrop-blur-sm">
+            PhotoScene
+          </div>
+          <button
+            type="button"
+            onClick={toggleControls}
+            aria-pressed={orbitMode}
+            className="pointer-events-auto cursor-pointer rounded-full bg-black/70 px-4 py-1.5 text-xs text-white backdrop-blur-sm hover:bg-black/90"
+          >
+            Controls: {orbitMode ? "Orbit" : "First-person"}
+          </button>
         </div>
         <div className="flex items-center gap-3 self-end">
-          {locked ? (
+          {orbitMode ? (
+            <span className="scene-hud pointer-events-auto">
+              Drag to orbit · scroll to zoom · right-drag to pan
+            </span>
+          ) : locked ? (
             <span className="scene-hud pointer-events-auto">
               WASD to move · mouse to look · Esc to release
             </span>
