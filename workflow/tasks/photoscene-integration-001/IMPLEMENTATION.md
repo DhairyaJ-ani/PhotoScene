@@ -4,6 +4,11 @@
 > resume from this document alone, without re-exploring the codebase or
 > re-reading PLAN.md/SRS/STS for basic facts. Everything marked VERIFIED was
 > actually run this session with the literal output recorded below.
+>
+> **Session-close update (2026-12-19, later same day):** §10 records the final
+> consolidated status of the whole integration session (depth-displacement fix,
+> orbit controls, file-picker fix, pointer-lock and stacked-dialog
+> assessments). Where §4/§7 list items as outstanding, §10 supersedes them.
 
 ## 1. Task scope (authorized work order)
 
@@ -290,3 +295,101 @@ nohup npm run dev > /tmp/opencode/fe-int.log 2>&1 &
   surveys read real pixels.
 - Prior reviewed commits: `4bd42d6` (frontend), `c8f6ba3` (backend),
   `05ba1c7` (ai-service) — nothing to redo, wiring only.
+
+## 10. FINAL CONSOLIDATED STATUS (session close, 2026-12-19)
+
+All four work items below are committed and verified. Commit hashes are on
+`main`; the depth fix and orbit toggle were re-confirmed as ancestors of HEAD
+after user-made docs commits landed on top.
+
+### 10.1 Depth-displacement fix — DONE, commit `8e02f49`
+
+- **Root cause:** RGBA stride bug in `parseDepthMap`
+  (`frontend/components/DepthMesh.tsx`). Pre-fix code kept all 4 RGBA channels
+  per pixel while `applyDisplacement` indexed `depths[py*depthW+px]` with no
+  ×4 stride — so ~1/4 of mesh vertices sampled the opaque **alpha** byte
+  (255 → full displacement), producing full-height spikes ("peaks").
+- **Fix (parseDepthMap only; displacement indexing unchanged):**
+  `heights[p] = raw.data[p * 4] / 255` — one red-channel sample per pixel,
+  height array length w·h.
+- **Scale/segments (unchanged):** `planeGeometry [10, 10, 80, 80]`
+  (width=10, segmentsX=segmentsY=80), `maxDisplacement=2.0`, i.e.
+  vertex Z = depthVal × 2.0.
+- **Verified headless** against an independent Node decode of the real
+  2048×2048 depth map of `test.jpg`: per-vertex Z error 5.9e-8, fracAtMax 0
+  (was ≈0.25 pre-fix), zMax 1.992 = 254/255×2.0, smooth gradient, zero
+  console errors. **Real-browser confirmation:** user visually confirmed in a
+  real Chromium tab that displacement now matches the depth map. Closed.
+- Same commit added QA affordances: `window.__photoSceneDepthMesh` hook,
+  `?sceneId=` dev bypass on the viewer route, canonical test asset
+  `frontend/public/mock/test.jpg` (2048×2048) and ready scene
+  `f584ddad-b430-4dc6-9f04-4be96a0338f2` through the real pipeline.
+
+### 10.2 Orbit controls — DONE, commit `951a4ea`
+
+- Mutually exclusive control schemes: `OrbitControls` and
+  `FirstPersonMovement`+`PointerLockControls` are never mounted at the same
+  time. The Controls toggle swaps modes and exits stale pointer lock.
+  PLC `selector="canvas"` scopes click-to-lock to the canvas only, so HUD
+  clicks never request lock (removes the WrongDocumentError /
+  unhandledrejection path). QA hook: `window.__photoSceneOrbitMode`.
+- **Verified 10/10 text-only Playwright checks:** FP W-move 1.28u per 300ms
+  hold; untrusted mousemove inert; toggle flips flag/text/aria with NO
+  pointer lock on HUD clicks; orbit drag rotated camera 3.23u; wheel dolly
+  −0.20u toward target; WASD inert in orbit mode (0.003 damping residual);
+  clean toggle-back; zero console errors/rejections.
+
+### 10.3 File-picker fix — DONE, commit `3a0485e`
+
+- **User-reported failure:** clicking the upload area at `:3000/` did nothing.
+  **Root cause:** the dropzone was a `div` with a JS `onClick` forwarding to
+  the hidden input — inert during the dev-mode **pre-hydration window** (SSR'd
+  HTML served before React attaches handlers; the route lazily compiles the
+  whole three.js tree; window widens after every source edit). Stale open
+  tabs also showed old behavior.
+- **Fix:** the dropzone is now a `<label htmlFor="photoscene-file-input">`
+  natively associated with the hidden input — browser-native activation opens
+  the picker with zero JS (works pre-hydration and with JS disabled). Added
+  the missing Enter/Space `onKeyDown` handler (the `role="button"` a11y gap:
+  Enter previously did nothing).
+- **Verified (Playwright `filechooser` probe on the warm build):** click →
+  exactly 1 chooser event; Enter → +1; Space → +1;
+  `javaScriptEnabled:false` context → chooser STILL opens (1 event, proving
+  native pre-hydration activation); zero JS errors. DOM check: dropzone
+  `TAG=LABEL`, `for`/input id match, exactly one file input (`display:none`).
+
+### 10.4 Pointer-lock / WASD assessment
+
+- WASD is lock-independent (window key listeners) — measured 1.28u movement
+  per 300ms hold WITHOUT pointer lock. Mouse-look requires lock; headless
+  pointer-lock is ambiguous on this machine, so probes never relied on it.
+- `selector="canvas"` guarantees HUD/toggle clicks never request lock; zero
+  rejections observed in probes.
+- Real-tab behavior: click the canvas to lock, Esc to release; the Controls
+  toggle never hijacks lock. Code committed; real-tab mouse-look is the only
+  piece not machine-verifiable headless — user checking manually in real
+  Chromium.
+
+### 10.5 Stacked file-chooser dialog (W+Escape) assessment
+
+**Assessed as QA-automation artifact, not reproduced as a real app bug.**
+Structural evidence: single-page app (no router/nav), zero `useEffect`s in
+`UploadForm`, the file input is a **sibling** of the dropzone (not nested) so
+`input.click()` cannot re-enter the dropzone handler, and no code path can
+stack a dialog. The empirical chooser-count probe was attempted but killed
+before completion; structural analysis accepted as sufficient per planner.
+
+### 10.6 Runtime + git state at close
+
+- Three servers up and QA-ready: frontend :3000 (`npm run dev`), backend
+  :3200 (`npm run serve`), ai-service :8000 (`HF_HUB_OFFLINE=1`) — all HTTP
+  200 at close (re-checked 2026-12-19).
+- Session commits in order: `8e02f49` (depth fix) → `951a4ea` (orbit toggle)
+  → [user-made docs commits `77cf270`, `1f570d8`, `2761633`, `10c42f7`] →
+  `3a0485e` (file-picker fix) → this docs commit.
+- The full AC Playwright suite (§2.3, rewritten for the real stack) is owned
+  by the separate QA agent; the text-only probes above are supplementary, not
+  a replacement.
+- Known minor leftovers: repo-root `frontend/IMPLEMENTATION.md` still Rev 2
+  (no test.jpg / Rev-3 addendum note); `TESTS.md` for this task dir not
+  created (QA agent owns the AC-suite evidence doc).
