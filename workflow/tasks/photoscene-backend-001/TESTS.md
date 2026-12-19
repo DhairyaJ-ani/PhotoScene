@@ -62,8 +62,8 @@ All four API routes are ƒ (dynamic) — required: they read/write per-request s
 $ ss -ltn | grep -E ":8000\b" || echo "(nothing listening on :8000)"
 (nothing listening on :8000)
 
-$ file /home/astraltrinity/Development/PhotoScene/frontend/public/mock/photo.jpg
-/home/astraltrinity/Development/PhotoScene/frontend/public/mock/photo.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, baseline, precision 8, 512x512, components 3
+$ file ~/Development/PhotoScene/frontend/public/mock/photo.jpg
+~/Development/PhotoScene/frontend/public/mock/photo.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, baseline, precision 8, 512x512, components 3
 ```
 
 ### AC1 — POST returns correct shape + file on disk
@@ -73,7 +73,7 @@ $ curl -s -w '\nHTTP %{http_code}\n' -X POST http://localhost:3200/api/scenes -F
 HTTP 201
 
 $ find backend/storage -type f | sort
-/home/astraltrinity/Development/PhotoScene/backend/storage/86b4daa6-4de9-4578-be3a-82cdd300b0b9/original.jpg
+~/Development/PhotoScene/backend/storage/86b4daa6-4de9-4578-be3a-82cdd300b0b9/original.jpg
 
 $ file backend/storage/86b4daa6-4de9-4578-be3a-82cdd300b0b9/original.jpg
 ...original.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, baseline, precision 8, 512x512, components 3
@@ -149,7 +149,7 @@ $ curl -s -o dl-depth.png -w 'HTTP %{http_code} type=%{content_type} bytes=%{siz
 HTTP 200 type=image/png bytes=70
 
 $ md5sum <photo.jpg> dl-original.jpg fake-depth.png dl-depth.png
-b3a2bc3da22b18c73fe0d10150ccb111  /home/astraltrinity/Development/PhotoScene/frontend/public/mock/photo.jpg
+b3a2bc3da22b18c73fe0d10150ccb111  ~/Development/PhotoScene/frontend/public/mock/photo.jpg
 b3a2bc3da22b18c73fe0d10150ccb111  /tmp/opencode/backend-ac/dl-original.jpg
 b357a19c87624c7c4d131aeeb4ae677f  /tmp/opencode/backend-ac/fake-depth.png
 b357a19c87624c7c4d131aeeb4ae677f  /tmp/opencode/backend-ac/dl-depth.png

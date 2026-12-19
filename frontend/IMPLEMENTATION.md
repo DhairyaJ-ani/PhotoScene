@@ -175,7 +175,7 @@ scene [scheme=light] body bg=rgb(11, 14, 18) color=rgb(245, 243, 247)
   belowRequired: 0
   below4.5(text): 0
   below3.0(any): 0
-full results -> /home/astraltrinity/Development/PhotoScene/frontend/e2e/evidence/contrast-live-latest.json
+full results -> ~/Development/PhotoScene/frontend/e2e/evidence/contrast-live-latest.json
 GATE PASSED: every active pairing meets its WCAG threshold
 ```
 Machine-readable full results: `e2e/evidence/contrast-live-latest.json`. Exit code 0 for both scripts.
@@ -189,7 +189,7 @@ Final verification run (exit codes captured; 2026-12-19):
 ```
 $ cd frontend && npm run lint
 ...
-/home/astraltrinity/Development/PhotoScene/frontend/app/page.tsx
+~/Development/PhotoScene/frontend/app/page.tsx
   62:6  warning  React Hook useEffect has a missing dependency: 'errorMsg'. ...  react-hooks/exhaustive-deps
 
 ✖ 1 problem (0 errors, 1 warning)

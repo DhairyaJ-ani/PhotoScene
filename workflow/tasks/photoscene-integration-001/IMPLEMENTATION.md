@@ -203,7 +203,7 @@ fresh dev server pid 2816168) — killed as the plan authorizes, no conflict.
 Order matters: ai-service → backend → frontend.
 
 ```bash
-# 1. ai-service (:8000) — from repo root /home/astraltrinity/Development/PhotoScene
+# 1. ai-service (:8000) — from repo root ~/Development/PhotoScene
 cd ai-service
 HF_HUB_OFFLINE=1 nohup .venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 \
   > /tmp/opencode/ai-int.log 2>&1 &
